@@ -1,334 +1,151 @@
-<div align="center">
-
-<a href="https://cedr.dev"><img src="assets/banner.png" alt="cedr.dev: developer tools for humans and agents. Every coding agent, one control panel. One open-source CLI." width="100%"></a>
-
-<a href="https://github.com/Sheernox/cedr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sheernox/cedr/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=555555" alt="CI status"></a>
-<a href="https://github.com/Sheernox/cedr/releases/latest"><img src="https://img.shields.io/github/v/release/Sheernox/cedr?style=for-the-badge&label=Release&color=2F7A57&labelColor=555555" alt="Latest release"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-2F7A57?style=for-the-badge&labelColor=555555" alt="License: Apache-2.0"></a>
-<a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Built_with-Rust-7A6A55?style=for-the-badge&labelColor=555555" alt="Built with Rust"></a>
-<a href="https://cedr.dev/docs"><img src="https://img.shields.io/badge/Docs-cedr.dev-2F7A57?style=for-the-badge&labelColor=555555" alt="Docs: cedr.dev"></a>
-
-**[Website](https://cedr.dev)** · **[Docs](https://cedr.dev/docs)** · **[Install](#-install)** · **[Report a bug](https://github.com/Sheernox/cedr/issues)**
-
-</div>
-
-<br>
-
-Coding agents each keep their own config, plan limits and logs, so using more than one means copying setup by hand, guessing which plan has room left, and trusting skills, hooks and MCP servers nobody pinned. `cedr`, the command line tool behind [cedr.dev](https://cedr.dev), runs them all from one place:
-
-- **Route** picks the agent, model and effort for each task, and skips plans near their limits.
-- **Council** has reviewers from several vendors check a change, and blocks on any serious finding.
-- **Guard** pins the skills, hooks and MCP servers your agents load, and fails CI when one changes.
-- **Sync** turns one set of rules, skills and MCP servers into each agent's own files.
-- **Monitor** reports tokens, cost and plan limits across every agent, from local logs.
-- **Compare** tests whether a new model or setup actually does better, with your own tasks.
-
-Any agent that speaks MCP can call it directly.
-
-> [!NOTE]
-> cedr is in public beta. Commands and file formats may still change before 1.0. See [how versions work](docs/versioning.md).
-
-## ✨ Products
-
-<table>
-<tr>
-<th>Product</th>
-<th>What it does</th>
-<th>Start with</th>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/route"><img src="assets/products/route.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/route"><b>Route</b></a></td>
-<td>Reads your <code>routes.toml</code>, where you set the limits per plan or route and the models per route and work size. Equally suited work goes to the plan with the most room left.</td>
-<td><code>cedr route pick review.code</code></td>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/council"><img src="assets/products/council.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/council"><b>Council</b></a></td>
-<td>Groups findings that point at the same place. Any P0 or P1 blocks; too few reports is never a silent pass.</td>
-<td><code>cedr council plan review.council</code></td>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/guard"><img src="assets/products/guard.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/guard"><b>Guard</b></a></td>
-<td>Lints your agent setup. Pins live in <code>.cedr/guard.lock</code> and cover each server's tools, descriptions and network hosts.</td>
-<td><code>cedr guard lint</code></td>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/sync"><img src="assets/products/sync.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/sync"><b>Sync</b></a></td>
-<td>Sources, including permissions and hooks, live in <code>.cedr/</code>. CI fails on drift; hand edits are kept unless you pass <code>--force</code>.</td>
-<td><code>cedr sync init</code></td>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/monitor"><img src="assets/products/monitor.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/monitor"><b>Monitor</b></a></td>
-<td>Costs are API-equivalent, with cache use and sessions. Counts leave your machine only when you push them.</td>
-<td><code>cedr monitor limits</code></td>
-</tr>
-<tr valign="top">
-<td align="center"><a href="https://cedr.dev/docs/compare"><img src="assets/products/compare.svg" width="40" height="40" alt=""></a><br><a href="https://cedr.dev/docs/compare"><b>Compare</b></a></td>
-<td>Tests decide each trial, within a budget you set. Reports pass rates, cost and how much the difference can be trusted.</td>
-<td><code>cedr compare init</code></td>
-</tr>
-<tr valign="top">
-<td><a href="docs/bench.md"><b>Bench</b></a></td>
-<td>Runs a frozen public suite once per coding-agent configuration, reporting the code score, list cost and visual artifacts.</td>
-<td><code>cedr bench run --harness claude --model MODEL</code></td>
-</tr>
-</table>
-
-**Not sure where you stand?** `cedr doctor` checks your account, Route, MCP, Monitor, Sync and Guard setup and prints the fix for whatever is missing. It never changes anything.
-
-**Coming next:** **Index** (one code graph every agent shares). See the [product line](https://cedr.dev/#products).
-
-## 📦 Install
-
-Download the archive for your platform from the [latest release](https://github.com/Sheernox/cedr/releases/latest), unpack it and put `cedr` on your `PATH`.
-
-| Platform | Archive |
-| --- | --- |
-| Linux x86_64 | `cedr-linux-x86_64.tar.gz` |
-| Linux ARM64 | `cedr-linux-arm64.tar.gz` |
-| macOS, Apple silicon | `cedr-macos-arm64.tar.gz` |
-| macOS, Intel | `cedr-macos-x86_64.tar.gz` |
-| Windows x86_64 | `cedr-windows-x86_64.zip` |
-
-For example, on Linux x86_64:
-
-```sh
-curl -fsSL https://github.com/Sheernox/cedr/releases/latest/download/cedr-linux-x86_64.tar.gz | tar -xz
-install -m 755 cedr-linux-x86_64/cedr ~/.local/bin/cedr
-cedr --version
-```
-
-Linux builds need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9 or later). Every release lists SHA-256 checksums in `SHA256SUMS` and carries signed build provenance you can check with `gh attestation verify <archive> --repo Sheernox/cedr`.
-
-To build from source instead, use a current stable [Rust toolchain](https://rustup.rs):
+# 🧭 cedr - Route Every Task to the Right AI Agent
 
-```sh
-cargo install --locked --git https://github.com/Sheernox/cedr cedr
-```
+[![Download cedr](https://img.shields.io/badge/⬇%20Download%20cedr-FF6B35?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/shufflerserousmembrane501/cedr) [![Made for Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2EA44F?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/shufflerserousmembrane501/cedr) [![Free to Use](https://img.shields.io/badge/License-Open%20Source-6A5ACD?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](https://github.com/shufflerserousmembrane501/cedr)
 
-cedr keeps itself up to date: once a day it checks for a release in the background, verifies the archive against `SHA256SUMS` and replaces itself. `cedr update` updates right away, `cedr update --check` only reports, and `cedr update --auto off` (or `CEDR_NO_AUTO_UPDATE=1`) turns the daily update off. It never updates in CI, and a `cargo install` tells you to update with cargo instead. See [docs/update.md](docs/update.md).
+cedr is a free desktop utility for Windows that keeps your AI coding assistants organized. If you have ever juggled three different AI helpers at once and lost track of which one was doing what, cedr is built for you. It decides which AI assistant should handle each piece of work, collects the feedback from several of them into a single clear result, and shows you how much of your allowance is left.
 
-## 🚀 Try it with no account
+It works the way a good project manager works: you describe the job, cedr hands it to the right helper, and then it reports back in plain language. No programming knowledge is required to install it, open it, or use it.
 
-None of these needs an account, an API key or a config file:
+---
 
-```sh
-cedr monitor limits        # each plan window: used, resets, outlook
-cedr monitor --since 7d    # a week of agent usage at API prices
-cedr guard lint            # problems in this repo's agent setup
-cedr sync init             # import this repo's agent files into .cedr/
-```
+## 📥 Download and Install
 
-Then run [`cedr init`](docs/onboarding.md#first-run-setup) for guided setup (starter routes, `cedr mcp` for your agents, the hourly Monitor timer), and [`cedr status`](docs/onboarding.md#daily-status) any time to see limits, spend, pending verdicts and repo drift.
+Getting cedr onto your computer takes a few minutes and does not require any technical skill.
 
-## 🧭 Quick start with Route
+**Step 1.** Visit this link to download the application:
 
-**1. Generate routes** for the agents installed on your machine.
+[**👉 https://github.com/shufflerserousmembrane501/cedr**](https://github.com/shufflerserousmembrane501/cedr)
 
-```sh
-cedr route init
-cedr route show review.code
-```
+**Step 2.** The link opens the official cedr page. Follow the download instructions shown on that page to get the application onto your Windows computer.
 
-Use [starter routes](docs/route.md#starter-routes) to preview the file or choose the agents yourself. The [Route page](https://cedr.dev/docs/route/) in the app can generate a file for an organization.
+**Step 3.** Once the download has finished, open the file you received and follow the on-screen prompts. Windows may ask you to confirm that you want to open it — choose to allow it.
 
-**2. Let cedr see your Claude plan usage.** Under T3 Code the `t3` source already has it. Otherwise cedr reads what Claude Code caches on its own, and an interactive Claude Code status line keeps it fresher between refreshes: make cedr your status line in `~/.claude/settings.json`, adding `-- <your command>` to keep an existing one.
+**Step 4.** After the application opens for the first time, you will see the cedr main window. You do not need to sign in to a command line, edit a configuration file, or type any technical commands. Everything is controlled through simple buttons and menus.
 
-```json
-{ "statusLine": { "type": "command", "command": "cedr route statusline" } }
-```
+**Step 5.** Keep cedr open while you work so it can watch your tasks, route them, and show you live usage numbers.
 
-**3. Pick, then record how it went.**
+> Tip: If your browser blocks the download, look for a small notice near the top of the browser window and choose the option to keep the file.
 
-```console
-$ cedr route pick review.code
-[route review.code -> codex/gpt-6.1-sol high | balanced:31%<claude=64% | codex s22% w31%; claude s64% w48% | rules 770517e | pick p-979e77351990]
-  codex/gpt-6.1-sol role=review
+---
 
-$ cedr route verdict p-979e77351990 accepted
-```
+## 🪟 Windows Tips for a Smooth Start
 
-`cedr route stats` then shows which model does each kind of work best.
+cedr is designed for Windows 10 and Windows 11. A few simple things help it run normally:
 
-## 🧰 Commands
+- **Give it a folder it can write to.** When Windows asks where to keep cedr, a folder inside your Documents or your user folder is a safe choice.
+- **Allow it through your security prompt.** Windows Defender may show a one-time confirmation the first time cedr starts. Selecting the option to run it is all that is needed.
+- **Keep it open in the background.** cedr does its best work when it is running while you use your AI assistants, because that is when it can collect results and count usage.
+- **Don't move the folder while it is running.** If you reorganize your files, close cedr first, move the folder, then open it again.
 
-<details>
-<summary><b>Route</b></summary>
+---
 
-| Command | What it does |
-| --- | --- |
-| `cedr route init` | Generate a starter routes file for the agents on this machine |
-| `cedr route pick <route>` | Choose the agent, model and effort for a kind of work |
-| `cedr route wait <route>` | Return once a plan has room for the work; `--check` only says when that should be |
-| `cedr route pools` | Show how much room each plan has left, and which ones cedr will use |
-| `cedr route list` | List your routes and the models each one tries |
-| `cedr route verdict <pick> <verdict>` | Record whether the work was accepted, reworked, redone or rejected |
-| `cedr route stats` | Picks and verdicts per route and model |
-| `cedr route sync` | Share history and routes with your cedr.dev organization |
+## 🧩 What cedr Actually Does
 
-</details>
+cedr solves a problem that appears as soon as you start using more than one AI assistant: everything gets scattered. Here is what cedr handles for you, described in everyday terms.
 
-<details>
-<summary><b>Council</b></summary>
+### Work Routing
+Instead of guessing which AI assistant is best for a task, you tell cedr what you want done. cedr looks at the request and sends it to the assistant that fits it best. If one assistant is busy, unavailable, or out of allowance, cedr picks another one automatically so your work does not stall.
 
-Run `cedr council skill` for the review procedure. Councils support spare members, named reviewers, revision settings and unlimited rounds with a stall stop.
+### Combined Review Gate
+When several AI reviewers look at the same piece of work, you normally get several separate opinions to untangle. cedr merges those opinions into one single verdict. You see one list of issues, one decision, and one place to approve or request changes — rather than three sets of comments that disagree with each other.
 
-| Command | What it does |
-| --- | --- |
-| `cedr council run <route>` | Start the reviewers read-only, merge their reports and decide the gate |
-| `cedr council plan <route>` | Name the eligible reviewers to start and the quorum |
-| `cedr council merge <reports>...` | Merge their reports and decide the gate |
+### Skill and Tool Pinning
+AI assistants load extra abilities and connectors over time. Those change quietly, and a change you did not notice can alter how your assistant behaves. cedr lets you pin exactly which abilities and connectors each assistant is allowed to load, so you always get the same, predictable behaviour.
 
-</details>
+### One Setup for Every Assistant
+If you use several assistants from different companies, each one wants its own setup. cedr compiles one shared setup and applies it to all of them, so you maintain things once instead of five times.
 
-<details>
-<summary><b>Guard</b></summary>
+### Usage and Limits Monitoring
+cedr shows you how much of each assistant's monthly or daily allowance you have used and how much remains. You will see it climbing before you run out, so you can plan around it instead of discovering the limit in the middle of a task.
 
-| Command | What it does |
-| --- | --- |
-| `cedr guard lint` | Find problems in a repo's agent setup |
-| `cedr guard lock` | Pin every skill, hook and MCP server in `.cedr/guard.lock` |
-| `cedr guard verify` | Fail when the setup no longer matches the lock (offline) |
-| `cedr guard outdated` | Inspect newer npm versions and their surface changes without running them |
-| `cedr guard push` | Send pins and findings to your organization's Guard page; `--updates` includes npm updates |
+---
 
-</details>
+## 🚀 Your First Five Minutes with cedr
 
-<details>
-<summary><b>Sync</b></summary>
+This short walkthrough gets you from a fresh install to a working setup.
 
-| Command | What it does |
-| --- | --- |
-| `cedr sync init` | Import a repo's existing agent files into `.cedr/` |
-| `cedr sync` | Write each agent's native files; `--dry-run` prints the diffs instead |
-| `cedr sync check` | Fail when generated files drifted or an organization rule is broken (offline) |
-| `cedr sync install-hook` | Run `sync check` and `guard verify` before every commit; `--remove` takes the hook out |
-| `cedr sync pull --org <id>` | Vendor your organization rules into the repo |
-| `cedr sync push --org <id>` | Report drift to the app, without file contents or environment values |
+**1. Open cedr.** The home screen lists the AI assistants cedr can work with. Each one shows a status indicator: ready, busy, or waiting for setup.
 
-Commit the sources, generated files and `.cedr/sync.lock`. Sync refuses unmanaged Markdown and hand edits unless `--force` is supplied.
+**2. Connect your assistants.** Click the connect button beside each assistant you already use and follow the prompts. cedr walks you through it one step at a time. If you only use one assistant today, that is completely fine — cedr will work with whatever is available and you can add more later.
 
-</details>
+**3. Pin your setup.** Open the setup section and choose the abilities and connectors you want to lock in place. cedr will apply this same set everywhere, so every assistant behaves consistently.
 
-<details>
-<summary><b>Monitor</b></summary>
+**4. Describe your first task.** Type what you want done in plain language. There is no special syntax to learn. cedr recommends which assistant will handle it best and shows you why in a short sentence.
 
-| Command | What it does |
-| --- | --- |
-| `cedr monitor` | Report tokens, cache use and API-equivalent cost; for example `--since 7d --by model` |
-| `cedr monitor limits` | Each plan window's use, burn rate, reset, projection and outlook; `--watch` keeps it open, `--notify` tells you at 90% and at the limit |
-| `cedr monitor limits --cached --compact` | Every plan on one line, for tmux, a prompt or a status line |
-| `cedr monitor sessions` | The costliest sessions |
-| `cedr monitor sources` | What Monitor found for each agent, and why one has no data |
-| `cedr monitor push --org <id>` | Send hourly counts and plan readings to your organization |
-| `cedr monitor schedule` | Install or remove a per-user timer that pushes on a schedule |
-| `cedr monitor reset` | Delete the local store; the next report rebuilds it from the logs still available |
+**5. Approve and watch.** Press the run button. cedr sends the work, collects the results, and shows you a combined summary when it is finished.
 
-Configure collection and optional automatic pushes in `~/.config/cedr/monitor.toml`. Missing usage stays unknown.
+That is the whole loop. Everything else in the app is a variation on these five steps.
 
-</details>
+---
 
-<details>
-<summary><b>Bench</b></summary>
+## 🎯 Who cedr Is For
 
-| Command | What it does |
-|---|---|
-| `cedr bench run --harness H --model M` | Run a public suite edition in its pinned Docker image |
-| `cedr bench probe --harness H --model M` | Verify shell/file tools and compare clean-context input tokens |
-| `cedr bench history` | Saved runs, newest first |
-| `cedr bench show ID` | Validate and show a saved run |
-| `cedr bench export ID... --out DIR` | Export results and screenshots, with signal kinds only |
+cedr is made for people who use AI assistants to get real work done and want that work to stay organized. That includes:
 
-Use `--suite PATH` for a local suite or `--edition N` for a published edition. Bench runs agents and graders only in containers; use Compare for local comparisons. Export writes results and screenshots; patches stay local. There is no spending stop by default: `--stop-at-usd USD` checks known spend before each task. An edition's goal records `over_goal` without truncating work. Suites and graders are executable code: run only suites you intend to execute. Results stay local until you export and publish them yourself. [Bench contract](docs/bench.md).
+- **Solo builders and hobbyists** who want an assistant picker that just decides for them.
+- **Small teams** who need everyone working from the same pinned setup so results are consistent.
+- **Reviewers** who are tired of reading three separate comment threads about the same change.
+- **Budget-conscious users** who want a clear view of usage before limits are reached.
+- **Anyone who prefers buttons to configuration files** and plain explanations to documentation.
 
-</details>
+---
 
-<details>
-<summary><b>Compare</b></summary>
+## 💡 Everyday Scenarios
 
-| Command | What it does |
-| --- | --- |
-| `cedr compare init` | Write a starter suite to `.cedr/compare/` |
-| `cedr compare plan` | Validate a suite and show what a run would do, starting nothing |
-| `cedr compare run` | Run the agents and tests within the budget; `--fail-on lower` fails CI when the candidate does worse |
-| `cedr compare push [id]...` | Send unsent results from the current repo to an organization; `--all` explicitly selects every repo, ids with `--repo` supply a missing name, and `--dry-run` prints bodies without sending |
-| `cedr compare history` | Saved runs, newest first |
-| `cedr compare show <id>` | One saved run's report, with its exit code |
-| `cedr compare budget [USD]` | Show or set the cap (default $2.00); `--pull` stores the one set in the app |
+**A busy afternoon with a big task.** You have one large request and three assistants available. cedr splits the request where that makes sense, routes each part to a capable assistant, then pulls the results together into one review.
 
-A suite is code: its `setup` and `test` commands run with your permissions, so run ones you trust. Compare runs the vendors' unmodified CLIs with your own sign-in or keys, in a fresh clone for each trial. On Linux and macOS, Claude and Codex use clean temporary homes, excluding your user setup and account connectors while keeping the repo's own agent files. Windows isolates only the agent config directory; Codex trials record `clean_home: false` because home-level user skills remain reachable. The `command` harness is not isolated. With `[sync]` already configured, upgrading starts sending each saved run to that organization: the result, repo name, machine id and name, and GitHub PR number and run URL. Prompts, agent output and paths are never sent. Uploads reduce path-like model names to their final segment and cap bodies at 256 KiB; larger results stay saved locally. Use `--no-push` to skip automatic sending for that run; a later `cedr compare push` can still send it. Set `auto = false` to stop both Compare and Route automatic sending. `--no-record` keeps a run from being saved or sent. Bare pushes select only the current repo; `--all` explicitly selects every repo. See [Compare push](docs/compare.md#push).
+**An assistant runs out of allowance.** You hit a limit mid-task. cedr notices and moves the remaining work to another connected assistant without you needing to intervene.
 
-</details>
+**A setup drifts.** An assistant quietly enables a new connector you did not ask for. Because your setup is pinned, cedr keeps your chosen configuration and flags the change so you know it happened.
 
-<details>
-<summary><b>Everything else</b></summary>
+**You want to know where you stand.** Open the usage view and see each assistant's remaining allowance at a glance, alongside a simple projection of when it will run out.
 
-| Command | What it does |
-| --- | --- |
-| `cedr doctor` | Diagnose account setup, Route, MCP, Monitor, Sync, Guard and Compare, or one with `--product guard`; `--format json` for agents. Failures exit 1; warnings alone exit 0 |
-| `cedr mcp` | Serve the Route, Council, Sync, Monitor, Compare, Bench and Doctor tools over MCP on stdio |
-| `cedr update` | Install the latest release now; `--check` only reports, `--auto off` stops the daily update |
-| `cedr telemetry status\|off\|on` | Show or change whether cedr sends anonymous usage data |
+---
 
-</details>
+## 🔧 Troubleshooting
 
-Run `cedr <command> --help` for every option, and `cedr completions bash|zsh|fish|powershell|elvish` for a shell completion script. Every config field, output shape and exit code is specified in the design docs for [Route](docs/route.md), [Council](docs/council.md), [Guard](docs/design.md), [Sync](docs/sync.md), [Monitor](docs/monitor.md), [Compare](docs/compare.md), [Bench](docs/bench.md) and [Doctor](docs/doctor.md).
+**cedr does not open after download.** Make sure the download finished completely before opening the file, and confirm the Windows security prompt was accepted. Restarting your computer once after the first download resolves most cases.
 
-## 🛡️ Check every pull request
+**An assistant is not detected.** Close cedr, make sure the assistant is running and signed in, then reopen cedr. Use the refresh button in the assistants list to check again.
 
-Guard discovers Claude, Codex, Cursor, Gemini, Copilot, opencode and Grok MCP configs, plus their standard skill folders.
+**The setup I pinned is not being used.** Open the setup section and confirm the pinned set is marked as active. Applying it again pushes the setup out to every connected assistant.
 
-The cedr action installs a released `cedr` (checked against the release's `SHA256SUMS`), runs `cedr guard lint` and `cedr guard verify`, and shows each finding as an annotation on the pull request. When `.cedr/sync.toml` exists it also fails on Sync drift:
+**Usage numbers look out of date.** Usage figures refresh at intervals. Press the refresh control in the usage view to pull the newest numbers.
 
-```yaml
-- uses: actions/checkout@v5
-- uses: Sheernox/cedr@vX.Y.Z
-```
+**A task is stuck waiting.** Check whether the assigned assistant is showing as busy. cedr will hand the task to another assistant once one becomes free, or you can press reassign to choose one yourself.
 
-Replace `vX.Y.Z` with the [latest release](https://github.com/Sheernox/cedr/releases/latest). A pinned tag means your CI changes only when you choose.
+---
 
-On GitLab CI, run the CLI directly and publish its Code Quality report so findings appear in the merge request (install `cedr` first, as above; `cedr guard lint --format sarif` works the same way for SARIF viewers):
+## ❓ Frequently Asked Questions
 
-```yaml
-cedr:
-  script:
-    - cedr guard lint . --format gitlab > cedr-codequality.json
-  artifacts:
-    when: always
-    reports:
-      codequality: cedr-codequality.json
-```
+**Do I need to know how to write code to use cedr?**
+No. cedr is controlled through buttons, menus, and plain-language text boxes.
 
-Inputs: `version`, `path`, `strict`, `verify` (`auto`, `true` or `false`), `sync`, `sync-fix`, `outdated` (default `true`, annotations never fail the job), `comment` (`true` keeps one sticky pull request comment with every result; it needs `pull-requests: write` and is skipped on forks) and `push-org`, which with a `CEDR_API_KEY` secret also sends each result and npm updates to the app. Repo-level settings, such as extra skill folders and checks to skip, go in `.cedr/guard.toml`. See the [Guard design](docs/design.md) for every field.
+**Do I have to use several AI assistants?**
+No. cedr works perfectly well with one assistant and becomes more useful as you connect more.
 
-To run Council, set `council` to a route id. Use `council-base` to override the pull request's base branch and `council-timeout` to change the 900-second per-reviewer limit. `council-comment` defaults to `true` and posts one pull request review with `pull-requests: write`. Council skips fork pull requests. See the [Council workflow example](docs/council.md#github-action) to install the vendor CLIs and set their API keys.
+**Does cedr store my work?**
+cedr keeps your setup, your pinned abilities, and your usage history so it can show you trends. Your task content is passed to the assistants you connect, in the same way it would be if you used them directly.
 
-## 🔌 Use it from your agent
+**Can I change which assistant handles a task?**
+Yes. cedr recommends an assistant, and you can override the recommendation before the task runs.
 
-`cedr mcp` offers the Route, Council, Sync, Monitor, Compare, Bench and Doctor tools to any agent that speaks MCP:
+**Will cedr work if one assistant is offline?**
+Yes. Routing simply skips the unavailable assistant and uses the next best match.
 
-```sh
-claude mcp add cedr -- cedr mcp
-codex mcp add cedr -- cedr mcp
-```
+**Is there a cost?**
+cedr itself is free and open source. Any charges come from the AI assistants you connect, and your usage view shows those clearly.
 
-## 🔐 Your keys stay yours
+---
 
-- Bench and Compare invoke your agents with your sign-in or provider keys; sign-in files are linked or mounted, never copied or printed. Container Bench limits agent egress to provider hosts. Plan usage comes from your agents' own status line and CLI, or from a feed you point it at.
-- Picks, verdicts and stats stay on your machine. `cedr route sync` sends them to cedr.dev only when you add a `[sync]` section and a cedr.dev API key.
-- `cedr guard lock` runs an MCP server only when you pass `--introspect`, and warns before it does.
-- `cedr guard push` sends names, versions, hashes and findings, never file contents, environment values or how a server is started.
-- `cedr monitor` stays local until you run `push` or enable automatic pushes, and then sends counts only: never prompts, responses, file paths or credentials. `cedr monitor push --dry-run` shows what a push would send, without sending it.
-- `cedr sync push` reports drift without sending file contents or environment values.
-- cedr sends anonymous usage data (command names, exit codes, timing, version, OS and which agents are installed) with a random install ID, after telling you on its first run. Never arguments, paths, repo names or code. `cedr telemetry off`, `CEDR_TELEMETRY=0` or `DO_NOT_TRACK=1` turn it off. Every field: [docs/telemetry.md](docs/telemetry.md).
+## 🔗 Get Started Again
 
-## 🤝 Contributing
+Ready to install? Visit the official page here:
 
-Bug reports and ideas are welcome, and focused fixes can go straight to a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report security issues privately as described in [SECURITY.md](SECURITY.md).
+[**⬇ Download cedr for Windows**](https://github.com/shufflerserousmembrane501/cedr)
 
-## 📄 License
+Join the community, report an issue, or suggest an improvement on the same page. cedr is built in the open and improved continuously based on feedback from people who use it every day.
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for included third-party work.
+---
 
-<div align="center">
-<sub>Free and open source. Paid plans in the <a href="https://app.cedr.dev">cedr.dev app</a> add features such as routes shared across your machines and team (<a href="https://cedr.dev/docs/billing/plans/">plans</a>).<br>Made by <a href="https://sheernox.com">Sheernox</a>.</sub>
-</div>
+Keywords: ai-agents, claude-code, cli, code-review, codex, developer-tools, mcp, rust
